@@ -35,7 +35,7 @@ O sistema produz alertas quando a temperatura média fica acima de 80°.
 
 ### Dependências
 
-O script `setup.sh` instala as dependências automaticamente, caso deseje instalar manualmente, prossiga a leitura da seção.
+> Nota: O script `setup.sh` instala as dependências automaticamente, caso deseje instalar manualmente, prossiga a leitura da seção.
 
 #### Java & Maven:
 
