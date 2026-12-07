@@ -69,8 +69,8 @@ source ./env.sh
 | Classe | Responsabilidade |
 | :----- | :--------------- |
 |SensorReading	| Representa uma leitura de temperatura |
-|WindowAverage	Representa| a média calculada para uma janela |
-|SensorReadingDeserializationSchema	Converte| JSON recebido do Kafka em objetos Java |
-|TemperatureAverageAggregator	Calcula| incrementalmente soma e quantidade de leituras |
-|WindowAverageProcessFunction	Acrescenta| informações da janela ao resultado |
-|SensorTemperatureMonitor	Define| e executa o pipeline Flink |
+|WindowAverage|	Representa a média calculada para uma janela |
+|SensorReadingDeserializationSchema	|Converte JSON recebido do Kafka em objetos Java |
+|TemperatureAverageAggregator|	Calcula incrementalmente soma e quantidade de leituras |
+|WindowAverageProcessFunction	|Acrescenta informações da janela ao resultado |
+|SensorTemperatureMonitor	|Define e executa o pipeline Flink |
