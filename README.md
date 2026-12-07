@@ -40,7 +40,6 @@ O sistema produz alertas quando a temperatura média fica acima de 80°.
 #### Java & Maven:
 
 > Nota: Apache Flink 1.20.6 recomenda Java 11
-> Nota: Caso já tenha outras versões Java instaladas, utilize `archlinux-java set java-11-openjdk`
 
 ```bash
 sudo pacman -S jdk11-openjdk maven
