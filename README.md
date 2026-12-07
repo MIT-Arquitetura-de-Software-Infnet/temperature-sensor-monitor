@@ -37,6 +37,17 @@ O sistema produz alertas quando a temperatura média fica acima de 80°.
 
 > Nota: O script `setup.sh` instala as dependências automaticamente em `$HOME/opt`, caso deseje instalar manualmente, prossiga a leitura da seção e/ou respectivas documentações oficiais.
 
+As dependências principais do projeto são:
+
+| Dependência | Descrição | 
+| :--- | :--- |
+| `openjdk-11` | Java 11 |
+| `maven` | *Build System* e gerenciador de dependências no ambiente Java |
+| Flink instalado em `$HOME/opt` | Infraestrutura que executa os jobs | 
+| Kafka instalado em `$HOME/opt` | Broker que recebe e armazena eventos | 
+| Flink declarado no `pom.xml` | Bibliotecas Java utilizadas pelo nosso código | 
+| Kafka Connector no `pom.xml` | Biblioteca Java que permite ao nosso código conversar com Kafka |
+
 #### Java & Maven:
 
 > Nota: Apache Flink 1.20.6 recomenda Java 11
@@ -73,3 +84,4 @@ tar -xzf kafka_2.13-3.9.2.tgz
 
 ### Execução
 
+Para executar o projeto, basta executar o script `run.sh`. Caso deseje executar manualmente, siga as instruções abaixo.
