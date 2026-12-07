@@ -64,3 +64,13 @@ source ./env.sh
 
 > Nota: as dependências ficarão em `$HOME/.m2/repository`, nossa aplicação em `./target/app.jar`
 
+## Classes Java
+
+| Classe | Responsabilidade |
+| :----- | :--------------- |
+|SensorReading	| Representa uma leitura de temperatura |
+|WindowAverage	Representa| a média calculada para uma janela |
+|SensorReadingDeserializationSchema	Converte| JSON recebido do Kafka em objetos Java |
+|TemperatureAverageAggregator	Calcula| incrementalmente soma e quantidade de leituras |
+|WindowAverageProcessFunction	Acrescenta| informações da janela ao resultado |
+|SensorTemperatureMonitor	Define| e executa o pipeline Flink |
