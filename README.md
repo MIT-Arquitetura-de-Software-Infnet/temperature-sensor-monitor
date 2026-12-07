@@ -59,7 +59,7 @@ source ./env.sh
 | Função | Comando |
 | :----: | :-----: |
 | Validar configuração do projeto | `mvn validate` |
-| Conferir árvore de dependências | `mvn dependency:tree |
+| Conferir árvore de dependências | `mvn dependency:tree` |
 | Compilar para bytecode e empacotar JAR | `mvn clean package` |
 
 > Nota: as dependências ficarão em `./.m2/repository`, nossa aplicação em `./target/app.jar`
