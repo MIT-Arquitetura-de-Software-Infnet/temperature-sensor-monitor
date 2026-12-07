@@ -62,5 +62,5 @@ source ./env.sh
 | Conferir árvore de dependências | `mvn dependency:tree` |
 | Compilar para bytecode e empacotar JAR | `mvn clean package` |
 
-> Nota: as dependências ficarão em `./.m2/repository`, nossa aplicação em `./target/app.jar`
+> Nota: as dependências ficarão em `$HOME/.m2/repository`, nossa aplicação em `./target/app.jar`
 
