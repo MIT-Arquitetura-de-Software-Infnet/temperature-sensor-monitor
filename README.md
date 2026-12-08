@@ -83,9 +83,13 @@ bin/kafka-storage.sh format \
   -c config/kraft/reconfig-server.properties
 ```
 
-Após isso, inicie o broker de eventos com `kafka-server-start.sh "$KAFKA_HOME/config/kraft/reconfig-server.properties"`.
+Após isso, inicie o broker de eventos com: 
 
-Em outro terminal, carregue o ambiente, verifique a disponibilidade do broker, crie o tópico `sensor-readings`, valide o projeto Maven, compile a aplicação, empacote o JAR, verifique disponibilidade do cluster Flink e submeta o JAR em modo `detached`. Tudo isso é automatizado pelo script `run.sh`.
+```bash
+kafka-server-start.sh "$KAFKA_HOME/config/kraft/reconfig-server.properties"
+```
+
+Em outro terminal, execute o script `run.sh` - recomenda-se validar o projeto Maven primeiramente com `mvn validate`.
 
 > Nota: a interface web do Flink estará disponível em <http://localhost:8081>
 
