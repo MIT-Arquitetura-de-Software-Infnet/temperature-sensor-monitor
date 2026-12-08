@@ -6,71 +6,108 @@ Implementação baseada no post [Windowing in Apache Flink](https://www.condukto
 
 ---
 
-## Sobre
+## Escopo
 
-Aplicação de monitoramento de sensor de temperatura com Apache Kafka e Flink. Lê eventos de um tópico Kafka `sensor-readings`, calcula a temperatura média por sensor em janelas de 5 minutos e identifica médias maiores que 80°.
-
-O Apache Flink é o framework processador de streams. O Apache Kafka fornece a infraestrutura de streams de eventos e funciona como produtor, recebendo leituras dos sensores de temperatura:
+O broker de eventos (Kafka) recebe e armazena os eventos publicados pelos produtores e produzidos a partir do *stream* de dados dos sensores de temperatura. O processador (Flink) consome os eventos e executa o processamento da *stream*. O tópico utilizado é `sensor-readings`, exemplo de mensagem:
 
 ```json
 {
-  "sensorId": "sensor-1",
-  "timestamp": 1767261600000,
-  "temperature": 75.5
+    "sensorId": "sensor-1",
+    "timestamp": 160920919090,
+    "temperature": 75.5
 }
 ```
 
-A implementação da aplicação é feita em Java, utilizando a `DataStream API`, compilada para um único JAR e executada pelo Apache Flink, sendo responsável por:
+O pipeline de processamento executa as seguintes etapas:
 
-1. Consumir os eventos Kafka;
-2. Deserializar o JSON;
-3. Aplicar *timestamps* e *watermarks*;
-4. Agrupar os eventos por sensor;
-5. Aplicar o janelamento e agregação;
-6. Identificar anomalias e eventos atrasados.
+1. Consome eventos do *broker*;
+2. Desserializa as mensagens em objetos `SensorReading`;
+3. Extrai o campo `timestamp` do evento e gera *watermarks*;
+4. Agrupa os eventos por `sensorId`;
+5. Calcula a média em *tumbling windows* de 5 minutos;
+6. Emite alertas para médias superiores à 80°C;
+7. Encaminha para uma *side output* os eventos que chegam depois do período de *allowed lateness*.
 
-O sistema produz alertas quando a temperatura média fica acima de 80°.
+> Nota: O artigo original engloba *sliding windows* e *session windows* mas esta implementação engloba apenas *tumbling windows*.
+
+---
+
+## Estrutura do Projeto
+
+```text
+.
+├── pom.xml
+├── README.md
+├── scripts/
+│   ├── env.sh
+│   ├── setup.sh
+│   ├── run.sh
+│   └── tproduzir-eventos.sh
+└── src/
+    └── main/
+        └── java/
+            └── com/example/temperaturesensor/
+                ├── SensorTemperatureMonitor.java
+                ├── aggregation/
+                │   ├── TemperatureAverageAggregator.java
+                │   └── WindowAverageProcessFunction.java
+                ├── model/
+                │   ├── SensorReading.java
+                │   └── WindowAverage.java
+                └── serialization/
+                    └── SensorReadingDeserializationSchema.java
+```
 
 ---
 
 ## Instalação Local
 
-As dependências principais do projeto são:
+1. Instale `JDK11` e `Apache Maven` no seu sistema;
+2. Execute o script `setup.sh` para instalar `Apache Kafka` e `Apache Flink`.
 
-| Dependência | Descrição | 
-| :--- | :--- |
-| `openjdk-11` | Java 11 |
-| `maven` | *Build System* e gerenciador de dependências no ambiente Java |
-| Flink instalado em `$HOME/opt` | Infraestrutura que executa os jobs | 
-| Kafka instalado em `$HOME/opt` | Broker que recebe e armazena eventos | 
-| Flink declarado no `pom.xml` | Bibliotecas Java utilizadas pelo nosso código | 
-| Kafka Connector no `pom.xml` | Biblioteca Java que permite ao nosso código conversar com Kafka |
+---
 
-Caso utilize *Arch Linux* (ou distros derivadas):
+## Execução Local
+
+A execução requer dois serviços: (i) broker de eventos Kafka; (ii) cluster Flink. Para executar o projeto, carregue o ambiente utilizando `source ./scripts/env.sh` e gere o identificador do cluster e formate o armazenamento KRaft:
+
+> Nota: A formatação do KRaft só é necessária na primeira execução
 
 ```bash
-chmod +x *.sh
-./setup.sh
-source ./env.sh
+cd "$KAFKA_HOME"
+KAFKA_CLUSTER_ID="$(bin/kafka-storage.sh random-uuid)"
+
+bin/kafka-storage.sh format \
+  --standalone \
+  -t "$KAFKA_CLUSTER_ID" \
+  -c config/kraft/reconfig-server.properties
 ```
 
-### Maven
+Após isso, inicie o broker de eventos com `kafka-server-start.sh "$KAFKA_HOME/config/kraft/reconfig-server.properties"`.
 
-| Função | Comando |
-| :----: | :-----: |
-| Validar configuração do projeto | `mvn validate` |
-| Conferir árvore de dependências | `mvn dependency:tree` |
-| Compilar para bytecode e empacotar JAR | `mvn clean package` |
+Em outro terminal, carregue o ambiente, verifique a disponibilidade do broker, crie o tópico `sensor-readings`, valide o projeto Maven, compile a aplicação, empacote o JAR, verifique disponibilidade do cluster Flink e submeta o JAR em modo `detached`. Tudo isso é automatizado pelo script `run.sh`.
 
-> Nota: as dependências ficarão em `$HOME/.m2/repository`, nossa aplicação em `./target/app.jar`
+> Nota: a interface web do Flink estará disponível em <http://localhost:8081>
 
-## Classes Java
+Finalmente, abra um terceiro terminal, carregue novamente o ambiente e execute o script `tproduzir-eventos.sh` para produzir alguns eventos e observar o funcionamento do sistema. Caso deseje produzir eventos manualmente:
 
-| Classe | Responsabilidade |
-| :----- | :--------------- |
-|SensorReading	| Representa uma leitura de temperatura |
-|WindowAverage|	Representa a média calculada para uma janela |
-|SensorReadingDeserializationSchema	|Converte JSON recebido do Kafka em objetos Java |
-|TemperatureAverageAggregator|	Calcula incrementalmente soma e quantidade de leituras |
-|WindowAverageProcessFunction	|Acrescenta informações da janela ao resultado |
-|SensorTemperatureMonitor	|Define e executa o pipeline Flink |
+```bash
+kafka-console-producer.sh \
+  --bootstrap-server localhost:9092 \
+  --topic sensor-readings
+```
+
+Produza os JSONs com:
+
+```bash
+timestamp_ms="$(date +%s%3N)"
+printf '{"sensorId":"sensor-1","timestamp":%s,"temperature":75.5}\n' "$timestamp_ms"
+```
+
+E acompanhe o estado do job pela saída do *TaskManager*:
+
+```bash
+tail -f "$FLINK_HOME"/log/*taskexecutor*.out
+```
+
+Para encerrar o cluster Flink, basta carregar o ambiente e utilizar o script `stop-cluster.sh`.
